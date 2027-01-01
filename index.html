@@ -50,11 +50,12 @@ details div{margin-top:10px;font-weight:500;touch-action:pan-y}
 <p>Choose a level • No timer • Play as long as you like</p>
 <div id="choices"></div>
 </div>
+<div id="padStatus" style="font-size:15px;margin-top:16px;color:#a6ffff"></div>
 <details><summary>How to play</summary>
 <div>Hold ◀ or ▶ to steer. Tap ⚡ Turbo for two seconds of extra speed.<br>
 Catch three stars in a row for three extra seconds. Missing one breaks the streak.<br>
 Dodge cones and pass slower vehicles. In the ocean, steer your speedboat past red buoys and overtake the yacht. In the sky, fly left and right to dodge hot air balloons and pass the blue plane. In space, steer your rocket around asteroids and overtake the UFO. A bump slows you down while you build speed again.<br>
-Keyboard • Arrow keys and Space<br>Controller • Stick or D-pad and A</div></details></section>
+Keyboard • Arrow keys and Space<br>Controller • Press A to connect and start. Steer with the left stick or D-pad. Press A again for Turbo.</div></details></section>
 <button id="leave" hidden>☰ Menu</button><footer><button id="left">◀</button><button id="boost">⚡ TURBO</button><button id="right">▶</button></footer>
 <script>
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
@@ -674,21 +675,67 @@ function scenery(step){
  }
  ctx.restore()
 }
-let previousBoost=false
-function controller(){
- const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean)
- const down=i=>pad?.buttons[i]?.pressed
- const boost=down(0)||down(9)
- if(boost&&!previousBoost){
- if(!racing&&el('picker').hidden) start()
- else turbo=2
- }
- previousBoost=boost
- if(down(14)) return -1
- if(down(15)) return 1
- const axis=pad?.axes[0]||0
- return Math.abs(axis)>.2?axis:0
+const heldBoost=new Set()
+let padMessage=''
+function reportPad(message){
+ if(message===padMessage) return
+ padMessage=message
+ el('padStatus').textContent=message
 }
+function readPad(pad){
+ const down=i=>{
+ const button=pad.buttons?.[i]
+ return button===1||button?.pressed||button?.value>.5
+ }
+ const xbox=/xbox|xinput|045e/i.test(pad.id)
+ const raw=xbox&&pad.mapping!=='standard'
+ const boost=down(0)||down(9)
+ let direction=Number(!!down(15))-Number(!!down(14))
+ if(raw&&!direction){
+ const hat=pad.axes?.[9]
+ if(hat>=-1&&hat<=1&&Math.abs(hat)>.06){
+ const angle=Math.round((hat+1)*3.5)
+ if(angle>=1&&angle<=3) direction=1
+ if(angle>=5&&angle<=7) direction=-1
+ }
+ }
+ const axis=pad.axes?.[0]||0
+ return {boost,steer:direction||(Math.abs(axis)>.2?axis:0),xbox}
+}
+function controller(){
+ let pads
+ try{
+ pads=Array.from(navigator.getGamepads?.()||[]).filter(pad=>pad&&pad.connected!==false)
+ }catch{
+ reportPad('Controller access unavailable in this browser')
+ heldBoost.clear()
+ return 0
+ }
+ if(!pads.length){
+ heldBoost.clear()
+ reportPad('🎮 Press A on your controller to connect')
+ return 0
+ }
+ for(const index of heldBoost){
+ if(!pads.some(pad=>pad.index===index)) heldBoost.delete(index)
+ }
+ let steer=0,boostPressed=false,active=pads[0]
+ for(const pad of pads){
+ const input=readPad(pad)
+ if(input.boost&&!heldBoost.has(pad.index)) boostPressed=true
+ if(input.boost) heldBoost.add(pad.index)
+ else heldBoost.delete(pad.index)
+ if(Math.abs(input.steer)>Math.abs(steer)) steer=input.steer
+ if(input.boost||input.steer||input.xbox) active=pad
+ }
+ reportPad(/xbox|xinput|045e/i.test(active.id)?'🎮 Xbox connected':'🎮 Controller connected')
+ if(boostPressed){
+ if(!racing&&el('picker').hidden) start()
+ else if(racing) turbo=2
+ }
+ return steer
+}
+addEventListener('gamepaddisconnected',event=>heldBoost.delete(event.gamepad.index))
 function frame(now){
  const steering=location.hash==='#sdl'?0:controller()
  const dt=Math.min(.04,(now-last)/1000)
