@@ -28,18 +28,32 @@ summary{cursor:pointer;color:#7efaff}
 details div{margin-top:10px;font-weight:500;touch-action:pan-y}
 @media(max-height:540px){section{padding-top:72px}h1{font-size:40px}section p,.route,details{margin:10px auto}button{padding:8px 4vw}}
 @media(max-width:480px){#speed{font-size:11px}header{left:1%;right:1%}#sound{padding:4px!important}}
+
+#practice{padding:14px 4vw;background:#164686}
+#choices{max-width:600px;margin:14px auto;grid-template-columns:repeat(3,1fr);gap:12px}
+#choices:not([hidden]){display:grid}
+#choices button{padding:10px 0;font-size:clamp(14px,2.5vw,20px);border-radius:16px}
+#choices button:last-child{background:#007884}
+#leave{position:absolute;right:4%;top:14%;padding:6px 14px;font-size:16px}
+#start{min-width:0}
+@media(max-height:540px){#leave{top:22%}#practice{padding:8px 4vw}}
 </style>
 <canvas></canvas>
 <header><span id="level"></span><div id="dial"><span id="speed"></span><div id="rail"><div id="needle"></div></div></div><span id="timer"></span><span id="stars"></span><button id="sound" aria-label="Toggle sound" style="padding:6px 12px">🔊</button></header>
 <section><h1>TURBO COMET</h1><p></p>
 <div class="route">🐄 Farm 10　🌴 Beach 13　🐧 Snow 15　🐪 Desert 17　🐒 Jungle 19　🚤 Ocean 21</div>
 <button id="start">GO!</button>
+<button id="practice" aria-expanded="false" aria-controls="choices">Practice</button>
+<div id="picker" hidden>
+<p>Choose a level • No timer • Play as long as you like</p>
+<div id="choices"></div>
+</div>
 <details><summary>How to play</summary>
 <div>Hold ◀ or ▶ to steer. Tap ⚡ Turbo for two seconds of extra speed.<br>
 Catch three stars in a row for three extra seconds. Missing one breaks the streak.<br>
 Dodge cones and pass slower vehicles. In the ocean, steer your speedboat past red buoys and overtake the yacht. A bump slows you down while you build speed again.<br>
 Keyboard • Arrow keys and Space<br>Controller • Stick or D-pad and A</div></details></section>
-<footer><button id="left">◀</button><button id="boost">⚡ TURBO</button><button id="right">▶</button></footer>
+<button id="leave" hidden>☰ Menu</button><footer><button id="left">◀</button><button id="boost">⚡ TURBO</button><button id="right">▶</button></footer>
 <script>
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
 const el=id=>document.getElementById(id)
@@ -66,6 +80,8 @@ el('sound').onclick=()=>{
 const duration=60
 let streak=0,starFlash=0
 let bonusUntil=0
+let practising=false
+const goals=[10,13,15,17,19,21]
 let level=1,target=10
 const music=[1,2,3,4,5,6].map(number=>{
  const track=new Audio('level'+number+'.wav')
@@ -92,8 +108,39 @@ function soundtrack(){
 }
 let remaining=duration,finished=false,deadline=0
 const intro=document.querySelector('section')
-intro.querySelector('p').textContent='Collect 95 stars across six stages. Start with 60 seconds and earn 10 more after each stage.'
+const raceInfo='Collect 95 stars across six stages. Start with 60 seconds and earn 10 more after each stage.'
+intro.querySelector('p').textContent=raceInfo
+function showPicker(open){
+ el('picker').hidden=!open
+ el('practice').setAttribute('aria-expanded',String(open))
+ el('practice').textContent=open?'Back':'Practice'
+ for(const selector of ['p','.route','#start','details']){
+ intro.querySelector(selector).hidden=open
+ }
+ intro.querySelector('h1').textContent=open?'PRACTICE':'TURBO COMET'
+ intro.querySelector('p').textContent=raceInfo
+ el('start').textContent='GO!'
+ intro.scrollTop=0
+}
+el('practice').onclick=()=>showPicker(el('picker').hidden)
+for(const [index,name] of ['🐄 Farm','🌴 Beach','🐧 Snow','🐪 Desert','🐒 Jungle','🚤 Ocean'].entries()){
+ const button=document.createElement('button')
+ button.textContent=name
+ button.onclick=()=>start(index+1)
+ el('choices').appendChild(button)
+}
+el('leave').onclick=()=>{
+ finish(false)
+ practising=false
+ level=1
+ target=goals[0]
+ remaining=duration
+ score=position=0
+ items.length=0
+ showPicker(false)
+}
 function finish(won){
+ el('leave').hidden=true
  wake.pause()
  racing=false
  for(const track of music) track.pause()
@@ -109,14 +156,15 @@ function finish(won){
  intro.querySelector('p').textContent=won?'All 95 stars collected!':'Level '+level+' • '+score+' of '+target+' stars • Give it another go!'
  el('start').textContent=won?'Race again':'Try again'
 }
-function start(){
+function start(stage=0){
  if(racing) return
  finished=false
  streak=starFlash=0
  bonusUntil=0
- level=1
- target=10
- soundtrack()
+ practising=stage!==0
+ level=stage||1
+ target=goals[level-1]
+ el('leave').hidden=!practising
  remaining=duration
  deadline=performance.now()+duration*1000
  speed=score=position=distance=slow=turbo=0
@@ -139,11 +187,12 @@ function start(){
  engine.start()
  }
  audio?.resume()
+ soundtrack()
 
  racing=true
  document.querySelector('section').hidden=true
 }
-el('start').onclick=start
+el('start').onclick=()=>start()
 function press(key){
  if(finished){
  if(key==='Space') start()
@@ -154,6 +203,8 @@ function press(key){
  if(key==='Space') turbo=2
 }
 onkeydown=e=>{
+ if(e.code==='Escape'&&practising&&racing) el('leave').click()
+ if(!racing&&(!el('picker').hidden||e.target.tagName==='BUTTON'||e.target.tagName==='SUMMARY')) return
  if(['ArrowLeft','ArrowRight','Space'].includes(e.code)){
  e.preventDefault()
  if(!e.repeat) press(e.code)
@@ -497,7 +548,7 @@ function controller(){
  const down=i=>pad?.buttons[i]?.pressed
  const boost=down(0)||down(9)
  if(boost&&!previousBoost){
- if(!racing) start()
+ if(!racing&&el('picker').hidden) start()
  else turbo=2
  }
  previousBoost=boost
@@ -513,7 +564,7 @@ function frame(now){
  time+=dt
  turbo=Math.max(0,turbo-dt)
  slow=Math.max(0,slow-dt)
- if(racing){
+ if(racing&&!practising){
  remaining=Math.max(0,(deadline-now)/1000)
  if(remaining===0) finish(false)
  }
@@ -648,14 +699,16 @@ function frame(now){
  streak++
  if(streak===3){
  streak=0
+ if(!practising){
  deadline+=3000
  remaining+=3
+ }
  starFlash=now+1100
  }
- if(score===target){
+ if(!practising&&score===target){
  if(level<6){
  level++
- target=[10,13,15,17,19,21][level-1]
+ target=goals[level-1]
  deadline+=10000
  remaining+=10
  bonusUntil=now+1800
@@ -741,7 +794,7 @@ function frame(now){
  ctx.font='bold 23px system-ui'
  box(w/2-100,h*.28-26,200,36,'#562081')
  ctx.fillStyle='#ffed49'
- ctx.fillText('★★★  +3s',w/2,h*.28)
+ ctx.fillText(practising?'★★★':'★★★  +3s',w/2,h*.28)
  for(let i=0;i<28;i++){
  const radius=(1100-starFlash+now)*.22
  disc(w/2+radius*Math.cos(i*2.4),h*.68+radius*Math.sin(i*2.4),4,['#ff3971','#ffeb36','#58ffff'][i%3])
@@ -760,8 +813,8 @@ function frame(now){
  el('level').textContent='L'+level+' / 6'
  el('speed').textContent=Math.round(speed)+' km/h'
  el('needle').style.transform='scaleX('+speed/620+')'
- el('stars').textContent='⭐ '+score+'/'+target
- el('timer').textContent='⏱ '+Math.ceil(remaining)+'s'
+ el('stars').textContent='⭐ '+score+(practising?'':'/'+target)
+ el('timer').textContent=practising?'Practice':'⏱ '+Math.ceil(remaining)+'s'
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
