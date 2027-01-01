@@ -84,8 +84,8 @@ function start(){
  deadline=performance.now()+duration*1000
  score=position=distance=slow=turbo=0
  items.length=0
- tractorDistance=.76
- tractorLane=-.65
+ trafficDistance=.76
+ trafficLane=-.65
  progress=.25
  called=false
 
@@ -194,22 +194,62 @@ function goose(){
  disc(10,-42,2,'black')
  polygon('#ff871e',14,-42,26,-38,14,-36)
 }
-let tractorDistance=.76,tractorLane=-.65
-function tractor(step){
- tractorDistance-=step*.21
- if(tractorDistance<-.03){
- tractorDistance=1
- tractorLane*=-1
+let trafficDistance=.76,trafficLane=-.65
+function traffic(step){
+ trafficDistance-=step*.21
+ if(trafficDistance<-.03){
+ trafficDistance=1
+ trafficLane*=-1
  }
- const z=(1-tractorDistance)**2
- if(z>.59&&z<.83&&Math.abs(position-tractorLane)<.3){
+ const z=(1-trafficDistance)**2
+ if(z>.59&&z<.83&&Math.abs(position-trafficLane)<.3){
  slow=.35
- tractorDistance=.24
+ trafficDistance=.24
  }
  ctx.save()
- ctx.translate(center(z)+width(z)*tractorLane,road(z))
+ ctx.translate(center(z)+width(z)*trafficLane,road(z))
  const scale=width(z)/300
  ctx.scale(scale,scale)
+ if(level===1) drawTractor()
+ else if(level===2) drawBuggy()
+ else drawSnowplough()
+ ctx.restore()
+}
+function drawBuggy(){
+ for(const x of [-34,34]){
+ box(x-11,-30,22,30,'#201639')
+ box(x-8,-26,16,22,'#453b58')
+ box(x-3,-30,6,30,'#201639')
+ box(x-4,-59,8,42,'#362448')
+ }
+ box(-38,-62,76,7,'#362448')
+ box(-26,-54,52,24,'#47e9ee')
+ box(-37,-35,74,26,'#ff386a')
+ box(-40,-38,80,6,'#fff355')
+ for(const x of [-27,27]) disc(x,-24,6,'#fff396')
+ disc(0,-25,19,'#251d38')
+ disc(0,-25,10,'#ffca18')
+ disc(0,-25,5,'#392554')
+ box(29,-90,2,30,'#282139')
+ polygon('#ff2267',30,-90,53,-83,30,-76)
+}
+function drawSnowplough(){
+ box(-49,-37,98,19,'#677a9e')
+ box(-45,-35,90,6,'#e0f6ff')
+ for(const x of [-31,31]){
+ box(x-12,-29,24,29,'#172640')
+ for(let y=-26;y<0;y+=8) box(x-11,y,22,3,'#adbed2')
+ }
+ box(-30,-78,60,65,'#ff7918')
+ box(-25,-72,50,32,'#173955')
+ box(-22,-69,44,23,'#93eaff')
+ box(-34,-84,68,8,'white')
+ box(-9,-93,18,9,Math.sin(time*14)>0?'#ffff73':'#ff9514')
+ for(const x of [-23,23]) disc(x,-33,5,'#ff2532')
+ box(-35,-24,70,14,'#fff6d1')
+ for(let x=-35;x<35;x+=14) polygon('#e32a42',x,-10,x+7,-24,x+14,-24,x+7,-10)
+}
+function drawTractor(){
  box(-30,-80,60,65,'#175336')
  box(-24,-74,48,34,'#a1efff')
  box(-36,-86,72,9,'#60d84c')
@@ -222,7 +262,6 @@ function tractor(step){
  disc(x,-41,4,'#ff492a')
  }
  polygon('#ff731d',-13,-30,13,-30,0,-10)
- ctx.restore()
 }
 
 function penguin(){
@@ -432,7 +471,7 @@ function frame(now){
  }
  ctx.restore()
  }
- tractor(step)
+ traffic(step)
  while(items[0]?.d<-.04) items.shift()
  ctx.save()
  ctx.translate(center(.7)+position*width(.7),road(.7))
