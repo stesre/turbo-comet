@@ -32,12 +32,12 @@ details div{margin-top:10px;font-weight:500;touch-action:pan-y}
 <canvas></canvas>
 <header><span id="level"></span><div id="dial"><span id="speed"></span><div id="rail"><div id="needle"></div></div></div><span id="timer"></span><span id="stars"></span><button id="sound" aria-label="Toggle sound" style="padding:6px 12px">🔊</button></header>
 <section><h1>TURBO COMET</h1><p></p>
-<div class="route">🐄 Farm 10　🌴 Beach 13　🐧 Snow 15　🐪 Desert 17　🐒 Jungle 19</div>
+<div class="route">🐄 Farm 10　🌴 Beach 13　🐧 Snow 15　🐪 Desert 17　🐒 Jungle 19　🚤 Ocean 21</div>
 <button id="start">GO!</button>
 <details><summary>How to play</summary>
 <div>Hold ◀ or ▶ to steer. Tap ⚡ Turbo for two seconds of extra speed.<br>
 Catch three stars in a row for three extra seconds. Missing one breaks the streak.<br>
-Dodge cones and pass slower vehicles. A bump slows you down while you build speed again.<br>
+Dodge cones and pass slower vehicles. In the ocean, steer your speedboat past red buoys and overtake the yacht. A bump slows you down while you build speed again.<br>
 Keyboard • Arrow keys and Space<br>Controller • Stick or D-pad and A</div></details></section>
 <footer><button id="left">◀</button><button id="boost">⚡ TURBO</button><button id="right">▶</button></footer>
 <script>
@@ -57,6 +57,7 @@ onresize=resize
 let audio,master,engine,muted=false
 el('sound').onclick=()=>{
  muted=!muted
+ wake.muted=muted
  for(const track of music) track.muted=muted
  el('sound').textContent=muted?'🔇':'🔊'
  if(master) master.gain.value=muted?0:1
@@ -66,13 +67,23 @@ const duration=60
 let streak=0,starFlash=0
 let bonusUntil=0
 let level=1,target=10
-const music=[1,2,3,4,5].map(number=>{
+const music=[1,2,3,4,5,6].map(number=>{
  const track=new Audio('level'+number+'.wav')
  track.loop=true
  track.volume=.19
  return track
 })
+const wake=new Audio('wake.wav')
+wake.loop=true
+wake.volume=.28
 function soundtrack(){
+ if(level===6){
+ wake.currentTime=0
+ wake.muted=muted
+ wake.play().catch(()=>{})
+ if(engine) engine.stop()
+ engine=null
+ }else wake.pause()
  for(const track of music) track.pause()
  const track=music[level-1]
  track.currentTime=0
@@ -81,8 +92,9 @@ function soundtrack(){
 }
 let remaining=duration,finished=false,deadline=0
 const intro=document.querySelector('section')
-intro.querySelector('p').textContent='Collect 74 stars across five stages. Start with 60 seconds and earn 10 more after each stage.'
+intro.querySelector('p').textContent='Collect 95 stars across six stages. Start with 60 seconds and earn 10 more after each stage.'
 function finish(won){
+ wake.pause()
  racing=false
  for(const track of music) track.pause()
  finished=true
@@ -94,7 +106,7 @@ function finish(won){
  master=null
  intro.hidden=false
  intro.querySelector('h1').textContent=won?'YOU WIN!':"TIME’S UP!"
- intro.querySelector('p').textContent=won?'All 74 stars collected!':'Level '+level+' • '+score+' of '+target+' stars • Give it another go!'
+ intro.querySelector('p').textContent=won?'All 95 stars collected!':'Level '+level+' • '+score+' of '+target+' stars • Give it another go!'
  el('start').textContent=won?'Race again':'Try again'
 }
 function start(){
@@ -240,8 +252,55 @@ function traffic(step){
  else if(level===2) drawBuggy()
  else if(level===3) drawSnowplough()
  else if(level===4) drawJeep()
- else safariTruck()
+ else if(level===5) safariTruck()
+ else yacht()
  ctx.restore()
+}
+function yacht(){
+ ctx.translate(0,Math.sin(time*5)*3)
+ polygon('#e9ffff',-48,-39,48,-39,35,0,-35,0)
+ box(-35,-65,70,27,'#fffaf0')
+ box(-30,-61,60,15,'#15437a')
+ box(-39,-72,78,8,'#ffb62e')
+ box(-2,-101,4,30,'#282648')
+ polygon('#ff345e',2,-101,29,-94,2,-86)
+ polygon('#184689',-44,-28,44,-28,40,-16,-40,-16)
+ for(const side of [-1,1]){
+ disc(25*side,-23,9,'#ff4d27')
+ disc(25*side,-23,5,'white')
+ polygon('#ffffffbc',side*34,-4,side*61,34,side*22,0)
+ }
+}
+function speedboat(){
+ ctx.translate(0,3*Math.sin(time*8))
+ const length=turbo?154:90
+ for(const side of [-1,1]){
+ polygon('#c1ffffab',side*34,-19,side*92,length,side*19,21)
+ for(let i=0;i<28;i++){
+ const t=(i/28+distance*2)%1
+ disc(side*(32+t*(34+10*Math.sin(i*97))),t*length,7*(1-t)+2,'#ffffffcc')
+ }
+ }
+ polygon('#ff2976',0,-102,45,-28,35,19,-35,19,-45,-28)
+ polygon('#fffbe4',0,-91,39,-27,31,10,-31,10,-39,-27)
+ polygon('#ff2775',0,-82,33,-25,26,3,-26,3,-33,-25)
+ polygon('#162953',-30,-29,-16,-56,16,-56,30,-29,24,-7,-24,-7)
+ polygon('#5bf6ff',-26,-32,-14,-52,14,-52,26,-32)
+ box(-14,5,28,21,'#222346')
+ box(-10,8,20,5,'#ffce36')
+ if(turbo) polygon('#70ffff',-10,26,0,112,10,26)
+}
+function dolphin(){
+ ctx.translate(0,-42*Math.sin(progress*Math.PI))
+ ctx.rotate((progress-.65)*2)
+ polygon('#416db5',-19,-8,-29,-26,-23,-4,-36,6)
+ polygon('#416db5',-9,-16,0,-32,8,-16)
+ disc(0,-9,14,'#416db5')
+ disc(11,-10,12,'#5096dd')
+ polygon('#5096dd',-25,-5,0,-21,33,-8,15,-1)
+ polygon('#e2ffff',-16,-4,30,-8,12,1,0,4)
+ disc(15,-13,2,'#162246')
+ polygon('#315798',-4,-6,10,-6,-10,9)
 }
 function safariTruck(){
  for(const x of [-35,35]){
@@ -410,7 +469,8 @@ function scenery(step){
  ctx.translate(x,y)
  const size=width(z)/130
  ctx.scale(-side*size,size)
- if(level===5) monkey()
+ if(level===6) dolphin()
+ else if(level===5) monkey()
  else if(level===4) camel()
  else if(level===3) penguin()
  else if(animal==='sheep') sheep()
@@ -470,16 +530,18 @@ function frame(now){
  if(items.length===0||items.at(-1).d<.65)
  items.push({d:1,lane:(Math.floor(Math.random()*3)-1)*.65,cone:Math.random()<.32})
  const sky=ctx.createLinearGradient(0,0,0,horizon)
+ const ocean=level===6
+ if(ocean&&racing) wake.playbackRate=.8+speed/1100
  const jungle=level===5
  const desert=level===4
  const snow=level===3
  const beach=level===2
- sky.addColorStop(0,jungle?'#036f85':desert?'#6342b7':snow?'#344eaa':beach?'#8644cd':'#2989e7')
- sky.addColorStop(.65,jungle?'#51e7b8':desert?'#ff7754':snow?'#8fd9ff':beach?'#ff8297':'#74dfff')
+ sky.addColorStop(0,ocean?'#167bea':jungle?'#036f85':desert?'#6342b7':snow?'#344eaa':beach?'#8644cd':'#2989e7')
+ sky.addColorStop(.65,ocean?'#58dbff':jungle?'#51e7b8':desert?'#ff7754':snow?'#8fd9ff':beach?'#ff8297':'#74dfff')
  sky.addColorStop(1,jungle?'#fff199':desert?'#ffdb70':snow?'#fdfaff':beach?'#ffd887':'#fff7af')
  box(0,0,w,h,sky)
   disc(w*.68,horizon*.75,h*.125,'#fff590')
- if(!beach) for(let i=-1;i<w/110+2;i++){
+ if(!ocean&&!beach) for(let i=-1;i<w/110+2;i++){
  let x=i*110-distance*15%110
  polygon(jungle?'#08704c':desert?'#dc7735':snow?'#91afda':'#63ba61',x-110,horizon,x,horizon-45-35*Math.sin(i*4+distance*.2),x+110,horizon)
  }
@@ -491,7 +553,19 @@ function frame(now){
  box((i*167+time*20)%w,y,12+i,2,'#fff9')
  }
  }
- for(let i=0;i<180;i++){
+ if(ocean){
+ const sea=ctx.createLinearGradient(0,horizon,0,h)
+ sea.addColorStop(0,'#0765b3')
+ sea.addColorStop(.47,'#02c6d5')
+ sea.addColorStop(1,'#026fb6')
+ box(0,horizon,w,h,sea)
+ for(let i=0;i<200;i++){
+ const z=((i*.618+distance*.35)%1)**2
+ const x=(i*163.4+Math.sin(time*2+i)*12)%w
+ const y=road(z),r=2+z*24
+ polygon(i%4?'#b1ffff75':'#ffffffcb',x-r,y,x,y-r*.18,x+r,y,x,y+r*.06)
+ }
+ }else for(let i=0;i<180;i++){
  const z=i/180,x=center(z),a=width(z),y=road(z),dy=h/180+1
  const stripe=Math.floor(12*Math.sqrt(z)+distance*12)%2
  box(x-a*1.08,y,a*2.16,dy,'#ead294')
@@ -504,7 +578,15 @@ function frame(now){
  const s=width(z)/100
  for(const side of [-1,1]){
  const x=center(z)+side*width(z)*1.14
- if(jungle){
+ if(ocean){
+ if(i%3===0){
+ const y=road(z)+Math.sin(time*5+i)*s
+ disc(x,y,7*s,'#ffffff')
+ disc(x,y-2*s,6*s,'#ffbb23')
+ box(x-s,y-21*s,2*s,17*s,'#203e70')
+ polygon('#ff277c',x,y-21*s,x+side*12*s,y-17*s,x,y-13*s)
+ }
+ }else if(jungle){
  if(i%3===0){
  const base=road(z)
  box(x-4*s,base-58*s,8*s,58*s,'#61392d')
@@ -571,9 +653,9 @@ function frame(now){
  starFlash=now+1100
  }
  if(score===target){
- if(level<5){
+ if(level<6){
  level++
- target=[10,13,15,17,19][level-1]
+ target=[10,13,15,17,19,21][level-1]
  deadline+=10000
  remaining+=10
  bonusUntil=now+1800
@@ -598,7 +680,12 @@ function frame(now){
  ctx.save()
  ctx.translate(x,y)
  ctx.scale(r,r)
- if(item.cone){
+ if(item.cone&&ocean){
+ disc(0,-.65,.95,'#ff2937')
+ box(-.92,-.9,1.84,.44,'white')
+ box(-1.1,-.2,2.2,.32,'#b51a39')
+ disc(0,-1.65,.25,'#fff354')
+ }else if(item.cone){
  box(-1,-.2,2,.35,'#ff5919')
  polygon('#ff8220',-.8,-.2,0,-2,.8,-.2)
  polygon('white',-.52,-.8,-.32,-1.28,.32,-1.28,.52,-.8)
@@ -627,6 +714,8 @@ function frame(now){
  const scale=Math.min(width(.7)/280,h/620)
  ctx.scale(scale,scale)
  if(slow) ctx.rotate(.1*Math.sin(time*45))
+ if(ocean) speedboat()
+ else {
  for(const side of [-1,1]){
  box(side*40-10,-25,20,53,'#170e35')
  if(turbo) polygon('#4fffff',side*28-11,20,side*28,90+20*Math.sin(time*60),side*28+11,20)
@@ -639,6 +728,7 @@ function frame(now){
  box(17,-10,27,10,'#ffef74')
  box(-39,8,78,13,'#421949')
  box(-12,4,24,10,'white')
+ }
  ctx.restore()
  if(snow){
  for(let i=0;i<130;i++){
@@ -667,7 +757,7 @@ function frame(now){
  ctx.fillText('Level '+level+'   +10s',w/2,h*.18)
  ctx.restore()
  }
- el('level').textContent='L'+level+' / 5'
+ el('level').textContent='L'+level+' / 6'
  el('speed').textContent=Math.round(speed)+' km/h'
  el('needle').style.transform='scaleX('+speed/620+')'
  el('stars').textContent='⭐ '+score+'/'+target
