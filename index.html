@@ -34,7 +34,8 @@ details div{margin-top:10px;font-weight:500;touch-action:pan-y}
 #choices:not([hidden]){display:grid}
 #choices button{padding:10px 0;font-size:clamp(14px,2.5vw,20px);border-radius:16px}
 #choices button:nth-child(6){background:#007884}
-#choices button:last-child{grid-column:1/-1;background:#2757bc}
+#choices button:nth-child(7){background:#2757bc}
+#choices button:last-child{grid-column:span 2;background:#7523bd}
 #leave{position:absolute;right:4%;top:14%;padding:6px 14px;font-size:16px}
 #start{min-width:0}
 @media(max-height:540px){#leave{top:22%}#practice{padding:8px 4vw}}
@@ -42,7 +43,7 @@ details div{margin-top:10px;font-weight:500;touch-action:pan-y}
 <canvas></canvas>
 <header><span id="level"></span><div id="dial"><span id="speed"></span><div id="rail"><div id="needle"></div></div></div><span id="timer"></span><span id="stars"></span><button id="sound" aria-label="Toggle sound" style="padding:6px 12px">🔊</button></header>
 <section><h1>TURBO COMET</h1><p></p>
-<div class="route">🐄 Farm 10　🌴 Beach 13　🐧 Snow 15　🐪 Desert 17　🐒 Jungle 19　🚤 Ocean 21　✈️ Sky 23</div>
+<div class="route">🐄 Farm 10　🌴 Beach 13　🐧 Snow 15　🐪 Desert 17　🐒 Jungle 19　🚤 Ocean 21　✈️ Sky 23　🚀 Space 25</div>
 <button id="start">GO!</button>
 <button id="practice" aria-expanded="false" aria-controls="choices">Practice</button>
 <div id="picker" hidden>
@@ -52,7 +53,7 @@ details div{margin-top:10px;font-weight:500;touch-action:pan-y}
 <details><summary>How to play</summary>
 <div>Hold ◀ or ▶ to steer. Tap ⚡ Turbo for two seconds of extra speed.<br>
 Catch three stars in a row for three extra seconds. Missing one breaks the streak.<br>
-Dodge cones and pass slower vehicles. In the ocean, steer your speedboat past red buoys and overtake the yacht. In the sky, fly left and right to dodge hot air balloons and pass the blue plane. A bump slows you down while you build speed again.<br>
+Dodge cones and pass slower vehicles. In the ocean, steer your speedboat past red buoys and overtake the yacht. In the sky, fly left and right to dodge hot air balloons and pass the blue plane. In space, steer your rocket around asteroids and overtake the UFO. A bump slows you down while you build speed again.<br>
 Keyboard • Arrow keys and Space<br>Controller • Stick or D-pad and A</div></details></section>
 <button id="leave" hidden>☰ Menu</button><footer><button id="left">◀</button><button id="boost">⚡ TURBO</button><button id="right">▶</button></footer>
 <script>
@@ -82,7 +83,7 @@ const duration=60
 let streak=0,starFlash=0
 let bonusUntil=0
 let practising=false
-const goals=[10,13,15,17,19,21,23]
+const goals=[10,13,15,17,19,21,23,25]
 let steeringBank=0
 let level=1,target=10
 const music=goals.map((_,i)=>i+1).map(number=>{
@@ -110,7 +111,7 @@ function soundtrack(){
 }
 let remaining=duration,finished=false,deadline=0
 const intro=document.querySelector('section')
-const raceInfo='Collect 118 stars across seven stages. Start with 60 seconds and earn 10 more after each stage.'
+const raceInfo='Collect 143 stars across eight stages. Start with 60 seconds and earn 10 more after each stage.'
 intro.querySelector('p').textContent=raceInfo
 function showPicker(open){
  el('picker').hidden=!open
@@ -125,7 +126,7 @@ function showPicker(open){
  intro.scrollTop=0
 }
 el('practice').onclick=()=>showPicker(el('picker').hidden)
-for(const [index,name] of ['🐄 Farm','🌴 Beach','🐧 Snow','🐪 Desert','🐒 Jungle','🚤 Ocean','✈️ Sky'].entries()){
+for(const [index,name] of ['🐄 Farm','🌴 Beach','🐧 Snow','🐪 Desert','🐒 Jungle','🚤 Ocean','✈️ Sky','🚀 Space'].entries()){
  const button=document.createElement('button')
  button.textContent=name
  button.onclick=()=>start(index+1)
@@ -155,7 +156,7 @@ function finish(won){
  master=null
  intro.hidden=false
  intro.querySelector('h1').textContent=won?'YOU WIN!':"TIME’S UP!"
- intro.querySelector('p').textContent=won?'All 118 stars collected!':'Level '+level+' • '+score+' of '+target+' stars • Give it another go!'
+ intro.querySelector('p').textContent=won?'All 143 stars collected!':'Level '+level+' • '+score+' of '+target+' stars • Give it another go!'
  el('start').textContent=won?'Race again':'Try again'
 }
 function start(stage=0){
@@ -307,8 +308,76 @@ function traffic(step){
  else if(level===4) drawJeep()
  else if(level===5) safariTruck()
  else if(level===6) yacht()
- else airplane(false)
+ else if(level===7) airplane(false)
+ else saucer()
  ctx.restore()
+}
+function rocket(){
+ ctx.rotate(.16*(keys.has('ArrowRight')-keys.has('ArrowLeft')+steeringBank))
+ const flame=(turbo?140:32+speed*.065)+8*Math.sin(time*53)
+ polygon(turbo?'#29fcff':'#ff5c21',-15,8,0,flame,15,8)
+ polygon('#fff579',-9,8,0,flame*.75,9,8)
+ for(const sign of [-1,1]){
+ polygon('#ff2967',sign*15,-51,sign*41,-12,sign*43,16,sign*12,0)
+ box(sign*32-4,-11,8,17,'#ffe663')
+ }
+ box(-16,-7,32,19,'#382465')
+ polygon('#f5faff',0,-100,17,-73,22,-37,15,1,-15,1,-22,-37,-17,-73)
+ polygon('#ff2967',0,-100,17,-73,-17,-73)
+ box(-17,-13,34,9,'#fb286b')
+ disc(0,-49,16,'#382465')
+ disc(0,-49,12,'#2deaff')
+ disc(-4,-53,5,'white')
+}
+function saucer(){
+ ctx.translate(0,Math.sin(time*5)*5)
+ polygon('#54ffaf66',-17,-5,17,-5,34,25,-34,25)
+ disc(0,-31,26,'#45ecef')
+ disc(0,-33,17,'#8bf048')
+ for(const x of [-7,7]) disc(x,-35,4,'#15164b')
+ polygon('#6c32d6',-60,-19,-29,-38,29,-38,60,-19,30,-3,-30,-3)
+ box(-58,-23,116,8,'#ffc5ff')
+ for(let i=-2;i<=2;i++) disc(i*21,-19,5,Math.sin(time*11+i)>0?'#fff74e':'#ff348d')
+}
+function asteroid(){
+ ctx.translate(0,-.8)
+ ctx.rotate(time*1.8)
+ polygon('#ff8a36',-1,-.32,-.39,-1.07,.47,-.94,1.04,-.33,.81,.63,.14,1.02,-.76,.73)
+ polygon('#63405a',-.9,-.3,-.34,-.95,.41,-.84,.94,-.29,.71,.56,.1,.9,-.68,.64)
+ polygon('#b17a73',-.9,-.3,-.34,-.95,.41,-.84,.05,-.46,-.45,.12)
+ disc(-.33,-.39,.23,'#482b49')
+ disc(.43,.13,.27,'#402849')
+ disc(-.32,.35,.14,'#402849')
+}
+function starfield(){
+ const nebula=ctx.createLinearGradient(0,0,w,h)
+ nebula.addColorStop(0,'#090936')
+ nebula.addColorStop(.45,'#482080')
+ nebula.addColorStop(.75,'#151550')
+ nebula.addColorStop(1,'#08062c')
+ box(0,0,w,h,nebula)
+ const radius=Math.min(w,h)*.092
+ const px=w*.77,py=horizon*.61
+ disc(px,py,radius,'#ff9471')
+ ctx.save()
+ ctx.translate(px,py)
+ ctx.rotate(-.28)
+ ctx.scale(1,.18)
+ disc(0,0,radius*1.65,'#ffde85')
+ disc(0,0,radius*1.24,'#fb785f')
+ ctx.restore()
+ for(let i=0;i<240;i++){
+ const t=(i*.618034+distance*.29)%1
+ const x=w*.5+Math.cos(i*47)*w*t
+ const y=horizon+Math.sin(i*47)*h*t
+ disc(x,y,.4+t*1.7,i%3?'#fff':'#72faff')
+ }
+ for(let i=0;i<32;i++){
+ const z=((i+distance*10)%32/32)**2
+ for(const side of [-1,1]){
+ disc(center(z)+side*width(z),road(z),width(z)*.014,i%2?'#ff67ef':'#63f6ff')
+ }
+ }
 }
 function airplane(player){
  const paint=player?'#ff2567':'#1655cd'
@@ -644,6 +713,7 @@ function frame(now){
  if(items.length===0||items.at(-1).d<.65)
  items.push({d:1,lane:(Math.floor(Math.random()*3)-1)*.65,cone:Math.random()<.32})
  const sky=ctx.createLinearGradient(0,0,0,horizon)
+ const space=level===8
  const flying=level===7
  steeringBank=steering
  const ocean=level===6
@@ -657,7 +727,7 @@ function frame(now){
  sky.addColorStop(1,jungle?'#fff199':desert?'#ffdb70':snow?'#fdfaff':beach?'#ffd887':'#fff7af')
  box(0,0,w,h,sky)
   disc(w*.68,horizon*.75,h*.125,'#fff590')
- if(!flying&&!ocean&&!beach) for(let i=-1;i<w/110+2;i++){
+ if(!space&&!flying&&!ocean&&!beach) for(let i=-1;i<w/110+2;i++){
  let x=i*110-distance*15%110
  polygon(jungle?'#08704c':desert?'#dc7735':snow?'#91afda':'#63ba61',x-110,horizon,x,horizon-45-35*Math.sin(i*4+distance*.2),x+110,horizon)
  }
@@ -669,7 +739,8 @@ function frame(now){
  box((i*167+time*20)%w,y,12+i,2,'#fff9')
  }
  }
- if(flying) cloudCourse()
+ if(space) starfield()
+ else if(flying) cloudCourse()
  else if(ocean){
  const sea=ctx.createLinearGradient(0,horizon,0,h)
  sea.addColorStop(0,'#0765b3')
@@ -690,7 +761,7 @@ function frame(now){
  if(stripe) for(const side of [-1,1]) box(x+side*a*.33,y,a*.018,dy,'#fffaca')
  }
 
- if(!flying) for(let i=0;i<30;i++){
+ if(!space&&!flying) for(let i=0;i<30;i++){
  const z=((i+distance*5)%30/30)**2
  const s=width(z)/100
  for(const side of [-1,1]){
@@ -752,7 +823,7 @@ function frame(now){
  }else box(x-1.5*s,road(z)-14*s,3*s,14*s,'#95532b')
  }
  }
- if(!flying&&!beach) scenery(step)
+ if(!space&&!flying&&!beach) scenery(step)
  for(const item of [...items].reverse()){
  item.d-=step
  const z=(1-item.d)**2
@@ -799,7 +870,8 @@ function frame(now){
  ctx.save()
  ctx.translate(x,y)
  ctx.scale(r,r)
- if(item.cone&&flying) balloon()
+ if(item.cone&&space) asteroid()
+ else if(item.cone&&flying) balloon()
  else if(item.cone&&ocean){
  disc(0,-.65,.95,'#ff2937')
  box(-.92,-.9,1.84,.44,'white')
@@ -834,7 +906,8 @@ function frame(now){
  const scale=Math.min(width(.7)/280,h/620)
  ctx.scale(scale,scale)
  if(slow) ctx.rotate(.1*Math.sin(time*45))
- if(flying) airplane(true)
+ if(space) rocket()
+ else if(flying) airplane(true)
  else if(ocean) speedboat()
  else {
  for(const side of [-1,1]){
