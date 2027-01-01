@@ -13,14 +13,37 @@ button:active{transform:translateY(4px)}
 section{position:absolute;top:32%;width:100%;text-align:center;text-shadow:0 4px #351652}
 h1{font:italic 1000 clamp(32px,9vw,110px)/1 system-ui;letter-spacing:-.055em;margin:0;color:#fff55a;text-shadow:0 5px #ee277f,0 10px #461977}
 @media(max-width:600px){header{font-size:14px}button{padding:12px 4vw;font-size:20px}}
+
+header{top:2%;background:#201441ed;padding:8px 2%;border-radius:20px;z-index:2;font-size:clamp(13px,2vw,20px)}
+#dial{width:22%;text-align:center;font-variant-numeric:tabular-nums}
+#rail{background:#534673;height:8px;border-radius:8px;overflow:hidden}
+#needle{height:100%;background:linear-gradient(90deg,#3effbf,#ffea46 65%,#ff4088);transform-origin:left}
+section{inset:0;width:auto;overflow:auto;touch-action:pan-y;background:linear-gradient(#240e4855,#210f48ed);padding:15vh 4vw 5vh;box-sizing:border-box}
+section[hidden],body:has(section:not([hidden])) footer{display:none}
+section p,.route,details{margin:18px auto;max-width:650px;font-size:clamp(15px,2vw,19px)}
+.route{line-height:2;color:#fff49e}
+#start{background:#fb226d;min-width:200px;font-style:italic}
+details{background:#211042e8;border-radius:20px;padding:12px;line-height:1.55;touch-action:pan-y}
+summary{cursor:pointer;color:#7efaff}
+details div{margin-top:10px;font-weight:500;touch-action:pan-y}
+@media(max-height:540px){section{padding-top:72px}h1{font-size:40px}section p,.route,details{margin:10px auto}button{padding:8px 4vw}}
+@media(max-width:480px){#speed{font-size:11px}header{left:1%;right:1%}#sound{padding:4px!important}}
 </style>
 <canvas></canvas>
-<header><span id="level"></span><span id="speed"></span><span id="timer"></span><span id="stars"></span><button id="sound" aria-label="Toggle sound" style="padding:6px 12px">🔊</button></header>
-<section><h1>TURBO COMET</h1><p></p><button id="start">GO!</button></section>
+<header><span id="level"></span><div id="dial"><span id="speed"></span><div id="rail"><div id="needle"></div></div></div><span id="timer"></span><span id="stars"></span><button id="sound" aria-label="Toggle sound" style="padding:6px 12px">🔊</button></header>
+<section><h1>TURBO COMET</h1><p></p>
+<div class="route">🐄 Farm 10　🌴 Beach 13　🐧 Snow 15　🐪 Desert 17　🐒 Jungle 19</div>
+<button id="start">GO!</button>
+<details><summary>How to play</summary>
+<div>Hold ◀ or ▶ to steer. Tap ⚡ Turbo for two seconds of extra speed.<br>
+Catch three stars in a row for three extra seconds. Missing one breaks the streak.<br>
+Dodge cones and pass slower vehicles. A bump slows you down while you build speed again.<br>
+Keyboard • Arrow keys and Space<br>Controller • Stick or D-pad and A</div></details></section>
 <footer><button id="left">◀</button><button id="boost">⚡ TURBO</button><button id="right">▶</button></footer>
 <script>
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
 const el=id=>document.getElementById(id)
+let speed=0
 let w,h,horizon,position=0,distance=0,score=0,racing=false,turbo=0,slow=0,time=0,last=0
 const keys=new Set(),items=[]
 function resize(){
@@ -43,7 +66,7 @@ const duration=60
 let streak=0,starFlash=0
 let bonusUntil=0
 let level=1,target=10
-const music=[1,2,3,4].map(number=>{
+const music=[1,2,3,4,5].map(number=>{
  const track=new Audio('level'+number+'.wav')
  track.loop=true
  track.volume=.19
@@ -58,7 +81,7 @@ function soundtrack(){
 }
 let remaining=duration,finished=false,deadline=0
 const intro=document.querySelector('section')
-intro.querySelector('p').innerHTML='Farm 10 ⭐ • Beach 13 ⭐ • Snow 15 ⭐ • Desert 17 ⭐<br>60 seconds + 10 seconds per stage cleared<br>Catch 3 stars in a row for +3 seconds!'
+intro.querySelector('p').textContent='Collect 74 stars across five stages. Start with 60 seconds and earn 10 more after each stage.'
 function finish(won){
  racing=false
  for(const track of music) track.pause()
@@ -71,7 +94,7 @@ function finish(won){
  master=null
  intro.hidden=false
  intro.querySelector('h1').textContent=won?'YOU WIN!':"TIME’S UP!"
- intro.querySelector('p').textContent=won?'All 55 stars collected!':'Level '+level+' • '+score+' of '+target+' stars • Give it another go!'
+ intro.querySelector('p').textContent=won?'All 74 stars collected!':'Level '+level+' • '+score+' of '+target+' stars • Give it another go!'
  el('start').textContent=won?'Race again':'Try again'
 }
 function start(){
@@ -84,7 +107,7 @@ function start(){
  soundtrack()
  remaining=duration
  deadline=performance.now()+duration*1000
- score=position=distance=slow=turbo=0
+ speed=score=position=distance=slow=turbo=0
  items.length=0
  trafficDistance=.76
  trafficLane=-.65
@@ -205,6 +228,7 @@ function traffic(step){
  }
  const z=(1-trafficDistance)**2
  if(z>.59&&z<.83&&Math.abs(position-trafficLane)<.3){
+ speed=90
  slow=.35
  trafficDistance=.24
  }
@@ -215,8 +239,30 @@ function traffic(step){
  if(level===1) drawTractor()
  else if(level===2) drawBuggy()
  else if(level===3) drawSnowplough()
- else drawJeep()
+ else if(level===4) drawJeep()
+ else safariTruck()
  ctx.restore()
+}
+function safariTruck(){
+ for(const x of [-35,35]){
+ box(x-12,-36,24,36,'#212231')
+ for(let y=-32;y<0;y+=8) box(x-11,y,22,3,'#555364')
+ }
+ box(-44,-45,88,33,'#68853a')
+ box(-38,-83,76,40,'#162d32')
+ box(-32,-77,64,27,'#77ddbc')
+ box(-3,-77,6,27,'#203338')
+ box(-45,-88,90,10,'#ffe39c')
+ box(-31,-103,40,15,'#cb7036')
+ box(-25,-103,5,15,'#663523')
+ box(4,-103,5,15,'#663523')
+ box(12,-98,19,10,'#d5dd92')
+ for(let x=-42;x<40;x+=16) polygon('#26352b',x,-45,x+10,-45,x+6,-26)
+ for(const x of [-34,34]) box(x-6,-24,12,8,'#ff3525')
+ box(-46,-13,92,6,'#242130')
+ disc(0,-31,17,'#fff5be')
+ disc(0,-32,6,'#323528')
+ for(const x of [-8,0,8]) disc(x,-39+Math.abs(x)*.45,3,'#323528')
 }
 function drawJeep(){
  for(const x of [-33,33]){
@@ -283,6 +329,31 @@ function drawTractor(){
  polygon('#ff731d',-13,-30,13,-30,0,-10)
 }
 
+function monkey(){
+ ctx.rotate(Math.sin(time*8)*.12)
+ ctx.strokeStyle='#73391f'
+ ctx.lineWidth=5
+ ctx.beginPath()
+ ctx.moveTo(-6,-11)
+ ctx.bezierCurveTo(-39,-6,-24,-40,-16,-26)
+ ctx.stroke()
+ for(const side of [-1,1]){
+ disc(side*7,-4,5,'#ffbf79')
+ disc(side*14,-33,7,'#73391f')
+ disc(side*14,-33,4,'#ffb372')
+ }
+ disc(0,-15,12,'#73391f')
+ disc(0,-14,7,'#ffc786')
+ disc(0,-34,15,'#70351d')
+ for(const side of [-1,1]){
+ disc(side*5,-34,7,'#ffc786')
+ disc(side*5,-35,2,'#281827')
+ }
+ disc(0,-28,7,'#ffc786')
+ disc(0,-29,2,'#542c2b')
+ polygon('#73391f',8,-17,22,-38,24,-33,15,-12)
+ disc(22,-38,4,'#ffc786')
+}
 function camel(){
  for(const x of [-23,-13,9,19]){
  box(x,-24,4,24,'#a7552c')
@@ -339,7 +410,8 @@ function scenery(step){
  ctx.translate(x,y)
  const size=width(z)/130
  ctx.scale(-side*size,size)
- if(level===4) camel()
+ if(level===5) monkey()
+ else if(level===4) camel()
  else if(level===3) penguin()
  else if(animal==='sheep') sheep()
  else if(animal==='goose') goose()
@@ -385,7 +457,12 @@ function frame(now){
  remaining=Math.max(0,(deadline-now)/1000)
  if(remaining===0) finish(false)
  }
- const speed=racing?(slow?105:turbo?620:level===2?390:320):0
+ const cruise=level===2?390:320
+ const desired=slow?105:turbo?620:cruise
+ const acceleration=turbo?520:135
+ if(!racing) speed=0
+ else if(speed<desired) speed=Math.min(desired,speed+acceleration*dt)
+ else speed=Math.max(desired,speed-260*dt)
  const step=dt*speed/310
  distance+=step
  if(engine) engine.frequency.setTargetAtTime(45+speed*.23,audio.currentTime,.1)
@@ -393,19 +470,20 @@ function frame(now){
  if(items.length===0||items.at(-1).d<.65)
  items.push({d:1,lane:(Math.floor(Math.random()*3)-1)*.65,cone:Math.random()<.32})
  const sky=ctx.createLinearGradient(0,0,0,horizon)
+ const jungle=level===5
  const desert=level===4
  const snow=level===3
  const beach=level===2
- sky.addColorStop(0,desert?'#6342b7':snow?'#344eaa':beach?'#8644cd':'#2989e7')
- sky.addColorStop(.65,desert?'#ff7754':snow?'#8fd9ff':beach?'#ff8297':'#74dfff')
- sky.addColorStop(1,desert?'#ffdb70':snow?'#fdfaff':beach?'#ffd887':'#fff7af')
+ sky.addColorStop(0,jungle?'#036f85':desert?'#6342b7':snow?'#344eaa':beach?'#8644cd':'#2989e7')
+ sky.addColorStop(.65,jungle?'#51e7b8':desert?'#ff7754':snow?'#8fd9ff':beach?'#ff8297':'#74dfff')
+ sky.addColorStop(1,jungle?'#fff199':desert?'#ffdb70':snow?'#fdfaff':beach?'#ffd887':'#fff7af')
  box(0,0,w,h,sky)
   disc(w*.68,horizon*.75,h*.125,'#fff590')
  if(!beach) for(let i=-1;i<w/110+2;i++){
  let x=i*110-distance*15%110
- polygon(desert?'#dc7735':snow?'#91afda':'#63ba61',x-110,horizon,x,horizon-45-35*Math.sin(i*4+distance*.2),x+110,horizon)
+ polygon(jungle?'#08704c':desert?'#dc7735':snow?'#91afda':'#63ba61',x-110,horizon,x,horizon-45-35*Math.sin(i*4+distance*.2),x+110,horizon)
  }
- box(0,horizon,w,h,desert?'#ffd06f':snow?'#effbff':beach?'#ffda87':'#91d747')
+ box(0,horizon,w,h,jungle?'#34ad48':desert?'#ffd06f':snow?'#effbff':beach?'#ffda87':'#91d747')
  if(beach){
  box(0,horizon,w,h*.19,'#15b9cc')
  for(let i=0;i<28;i++){
@@ -426,7 +504,19 @@ function frame(now){
  const s=width(z)/100
  for(const side of [-1,1]){
  const x=center(z)+side*width(z)*1.14
- if(desert){
+ if(jungle){
+ if(i%3===0){
+ const base=road(z)
+ box(x-4*s,base-58*s,8*s,58*s,'#61392d')
+ for(let k=-2;k<=2;k++){
+ const tip=x+k*13*s
+ const y=base-(72-k*k*6)*s
+ polygon(k%2?'#025e39':'#198e39',x,base-46*s,tip-13*s,y,tip,y-18*s,tip+13*s,y)
+ }
+ disc(x,base-49*s,5*s,'#ff5637')
+ disc(x+7*s,base-46*s,4*s,'#ffcc23')
+ }
+ }else if(desert){
  if(i%4===0){
  const base=road(z)
  box(x-4*s,base-43*s,8*s,43*s,'#137856')
@@ -470,7 +560,7 @@ function frame(now){
  const x=center(z)+width(z)*item.lane,y=road(z),r=width(z)*.095
  if(racing&&!item.hit&&z>.61&&z<.83&&Math.abs(position-item.lane)<.23){
  item.hit=true
- if(item.cone){ slow=.55; streak=0 }
+ if(item.cone){ speed=105; slow=.55; streak=0 }
  else {
  score++
  streak++
@@ -481,9 +571,9 @@ function frame(now){
  starFlash=now+1100
  }
  if(score===target){
- if(level<4){
+ if(level<5){
  level++
- target=[10,13,15,17][level-1]
+ target=[10,13,15,17,19][level-1]
  deadline+=10000
  remaining+=10
  bonusUntil=now+1800
@@ -577,8 +667,9 @@ function frame(now){
  ctx.fillText('Level '+level+'   +10s',w/2,h*.18)
  ctx.restore()
  }
- el('level').textContent='L'+level+' / 4'
- el('speed').textContent=speed+' km/h'
+ el('level').textContent='L'+level+' / 5'
+ el('speed').textContent=Math.round(speed)+' km/h'
+ el('needle').style.transform='scaleX('+speed/620+')'
  el('stars').textContent='⭐ '+score+'/'+target
  el('timer').textContent='⏱ '+Math.ceil(remaining)+'s'
  requestAnimationFrame(frame)
